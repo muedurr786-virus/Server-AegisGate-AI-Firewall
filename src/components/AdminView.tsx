@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
+  Download,
   Eye,
   EyeOff,
   KeyRound,
@@ -13,6 +14,7 @@ import type { FirewallMode, FirewallSnapshot } from '../shared/firewallTypes.ts'
 import {
   createManagedUser,
   deleteManagedUser,
+  downloadSourceZip,
   fetchManagedUsers,
   updateFirewallConfig,
   updateManagedUser,
@@ -47,6 +49,7 @@ export function AdminView({
   const [resetPassword, setResetPassword] = useState('');
   const [savingReset, setSavingReset] = useState(false);
   const [updatingMode, setUpdatingMode] = useState(false);
+  const [downloadingZip, setDownloadingZip] = useState(false);
 
   useEffect(() => {
     fetchManagedUsers()
@@ -161,6 +164,18 @@ export function AdminView({
     }
   };
 
+  const handleDownloadSourceZip = async () => {
+    setDownloadingZip(true);
+    try {
+      await downloadSourceZip();
+      onNotice('Downloaded aegisgate-firewall-source.zip (includes README.md setup guide).', 'success');
+    } catch (err) {
+      onNotice(err instanceof Error ? err.message : 'Failed to download source ZIP', 'error');
+    } finally {
+      setDownloadingZip(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Admin Summary & Firewall Quick Control Strip */}
@@ -250,6 +265,15 @@ export function AdminView({
               Create an Agent ID and password for monitoring and maintenance, or authorize a new Admin ID.
             </p>
           </div>
+          <button
+            type="button"
+            disabled={downloadingZip}
+            onClick={handleDownloadSourceZip}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-950 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {downloadingZip ? 'Preparing ZIP...' : 'Download Source (.zip)'}
+          </button>
         </div>
 
         <form onSubmit={handleAddAccount} className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs items-end">

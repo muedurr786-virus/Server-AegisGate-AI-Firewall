@@ -26,6 +26,7 @@ import {
   requireAdminRole,
   requireSessionAuth,
 } from './src/server/authStore.ts';
+import { buildSourceZipBuffer } from './src/server/sourceZip.ts';
 import type { ThreatCategory } from './src/shared/firewallTypes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -79,6 +80,13 @@ async function startServer(): Promise<void> {
   app.post('/api/admin/users', handleAdminCreateUser);
   app.patch('/api/admin/users/:id', handleAdminUpdateUser);
   app.delete('/api/admin/users/:id', handleAdminDeleteUser);
+  app.get('/api/admin/export-source.zip', (_req: Request, res: Response) => {
+    const zipBuffer = buildSourceZipBuffer(__dirname);
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="aegisgate-firewall-source.zip"');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(zipBuffer);
+  });
 
   // ---------------------------------------------------------------------------
   // Firewall Control Plane API (/api/firewall/*)

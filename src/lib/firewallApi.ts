@@ -141,6 +141,31 @@ export async function deleteManagedUser(id: string): Promise<void> {
   await handleJson<{ deleted: boolean }>(res);
 }
 
+export async function downloadSourceZip(): Promise<void> {
+  const res = await fetch('/api/admin/export-source.zip', {
+    headers: authHeaders(),
+  });
+  if (res.status === 401 && unauthorizedHandler) {
+    unauthorizedHandler();
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const msg =
+      (data && typeof data.error === 'string' && data.error) ||
+      `Download failed (${res.status})`;
+    throw new Error(msg);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'aegisgate-firewall-source.zip';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export async function fetchFirewallSnapshot(): Promise<FirewallSnapshot> {
   const res = await fetch('/api/firewall/snapshot', {
     headers: authHeaders(),
